@@ -1,0 +1,46 @@
+
+services:
+
+  proxy-mysql-db:
+    image: mysql:8
+    container_name: cliente01-proxy-mysql-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: zabbix_proxy
+      MYSQL_USER: zabbix
+      MYSQL_PASSWORD: password
+      MYSQL_ROOT_PASSWORD: rootpass
+    networks:
+      - zabbix-net
+    volumes:
+      - proxy-db-data:/var/lib/mysql
+
+  zabbix-proxy:
+    image: zabbix/zabbix-proxy-mysql:alpine-6.0-latest
+    container_name: cliente01-zabbix-proxy
+    restart: unless-stopped
+    depends_on:
+      - proxy-mysql-db
+    environment:
+      DB_SERVER_HOST: proxy-mysql-db
+      MYSQL_DATABASE: zabbix_proxy
+      MYSQL_USER: zabbix
+      MYSQL_PASSWORD: password
+      ZBX_SERVER_HOST: 192.168.96.162
+      ZBX_HOSTNAME: proxy-noc-cliente01
+    networks:
+      - zabbix-net
+
+  cliente01-agent:
+    image: zabbix/zabbix-agent2:alpine-6.0-latest
+    container_name: cliente01-zabbix-agent2
+    restart: unless-stopped
+    environment:
+      ZBX_HOSTNAME: cliente01
+      ZBX_SERVER_HOST: cliente01-zabbix-proxy
+    networks:
+      - zabbix-net
+
+networks:
+  zabbix-net:
+    external: true
